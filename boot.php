@@ -9,6 +9,12 @@
      * License:     GPL2
      */
 
+    // Block direct access to this file.
+    if ( ! defined( 'ABSPATH' ) ) {
+        exit;
+    }
+
+
 
 
 //     if ( ! defined( 'ABSPATH' ) ) {
@@ -49,12 +55,14 @@
 
 
 
-function add_reporter_role() {
-    // Remove the role if it already exists to avoid duplicates (optional)
-    remove_role('reporter');
-    
-    // Add a new role called 'Reporter' with specific capabilities
-    add_role('reporter', 'Reporter', [
+/**
+ * Create or refresh the "Reporter" role.
+ *
+ * The role is only rewritten when it is missing or its capabilities differ
+ * from the list below, so the database is not written on every request.
+ */
+function wp_junior_custom_role_add_reporter_role() {
+    $capabilities = [
         'read' => true,                     // Allow read access
         'edit_posts' => true,               // Allow editing their own posts (pending)
         'delete_posts' => true,             // Allow deleting their own posts (pending)
@@ -62,7 +70,18 @@ function add_reporter_role() {
         'edit_published_posts' => false,    // Disallow editing published posts
         'delete_published_posts' => false,  // Disallow deleting published posts
         'upload_files' => true,             // Allow uploading files
-    ]);
+    ];
+
+    $role = get_role('reporter');
+    if ( $role && $role->capabilities == $capabilities ) {
+        return; // Role already up to date.
+    }
+
+    // Remove the role if it already exists to avoid duplicates
+    remove_role('reporter');
+
+    // Add a new role called 'Reporter' with specific capabilities
+    add_role('reporter', 'Reporter', $capabilities);
 }
 
-add_action('init', 'add_reporter_role');
+add_action('init', 'wp_junior_custom_role_add_reporter_role');
